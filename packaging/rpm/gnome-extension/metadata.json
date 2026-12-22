@@ -1,0 +1,7 @@
+{
+  "uuid": "ease-remove@ease.local",
+  "name": "Ease — Remove application",
+  "description": "Open Ease's native removal wizard from GNOME's application grid and dash.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}

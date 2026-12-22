@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+"""Set package/installer defaults for the current desktop user only."""
+import argparse, configparser, os, re, tempfile
+from pathlib import Path
+
+APP = 'ease-app-manager.desktop'
+MIMES = '''application/vnd.debian.binary-package application/x-deb application/x-rpm application/x-redhat-package-manager application/vnd.appimage application/x-iso9660-appimage application/x-arch-package application/x-ease-arch-package application/x-ease-aur application/x-flatpak application/vnd.flatpak application/vnd.flatpak.ref application/x-flatpak-ref application/zip application/x-tar application/x-compressed-tar application/x-xz-compressed-tar application/x-bzip-compressed-tar application/x-zstd-compressed-tar'''.split()
+
+def update(path, desktop_specific=False):
+    parser = configparser.ConfigParser(interpolation=None, strict=False, delimiters=('=',), comment_prefixes=('#',';'))
+    parser.optionxform = str
+    if path.exists():
+        with path.open(encoding='utf-8') as f: parser.read_file(f)
+    section = 'Default Applications'
+    if not parser.has_section(section): parser.add_section(section)
+    for mime in MIMES:
+        old = parser.get(section, mime, fallback='').split(';')
+        parser.set(section, mime, ';'.join([APP]+[x for x in old if x and x != APP])+';')
+    if not desktop_specific:
+        section = 'Added Associations'
+        if not parser.has_section(section): parser.add_section(section)
+        for mime in MIMES:
+            old = parser.get(section, mime, fallback='').split(';')
+            parser.set(section, mime, ';'.join([APP]+[x for x in old if x and x != APP])+';')
+        if parser.has_section('Removed Associations'):
+            for mime in MIMES:
+                if parser.has_option('Removed Associations', mime):
+                    old = parser.get('Removed Associations', mime).split(';')
+                    keep = [x for x in old if x and x != APP]
+                    if keep: parser.set('Removed Associations', mime, ';'.join(keep)+';')
+                    else: parser.remove_option('Removed Associations', mime)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Preserve symlink target rather than replace the symlink itself.
+    if path.is_symlink(): path = path.resolve()
+    fd, tmp = tempfile.mkstemp(prefix='.ease-mime-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f: parser.write(f, space_around_delimiters=False)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp): os.unlink(tmp)
+
+def main():
+    p=argparse.ArgumentParser(); p.add_argument('--once',action='store_true'); a=p.parse_args()
+    if os.geteuid()==0: p.error('Run as your regular desktop user, not root.')
+    config=Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')
+    state=Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'ease-app-manager'/'mime-defaults-v1'
+    state.parent.mkdir(parents=True,exist_ok=True)
+    if not a.once or not state.exists():
+        update(config/'mimeapps.list'); state.touch()
+    # Desktop-specific defaults precede the generic file in the XDG lookup order.
+    for name in os.environ.get('XDG_CURRENT_DESKTOP','').lower().split(':'):
+        if re.fullmatch(r'[a-z0-9_-]+',name):
+            marker=state.with_name(state.name+'-'+name)
+            if not a.once or not marker.exists():
+                update(config/(name+'-mimeapps.list'), True); marker.touch()
+    if not a.once: print('Ease is now the default opener for supported installer and archive files.')
+if __name__=='__main__': main()

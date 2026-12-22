@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ease application menu integration
+Exec=/usr/bin/ease-enable-menu --once
+OnlyShowIn=GNOME;
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

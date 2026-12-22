@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Ease application removal
+Exec=/usr/bin/ease
+Icon=ease-app-manager
+NoDisplay=true
+Terminal=false
+Actions=EaseRemoveApplication;
+X-KDE-ExcludeAppIds=ease-app-manager;
+
+[Desktop Action EaseRemoveApplication]
+Name=Remove with Ease
+Icon=ease-app-manager
+Exec=/usr/bin/ease --remove-desktop %f

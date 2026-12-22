@@ -1,0 +1,20 @@
+pkgname=ease-app-manager
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Native Linux application installer and manager'
+arch=('x86_64')
+license=('custom:unspecified')
+depends=('glibc' 'gtk3' 'polkit' 'pacman' 'python' 'shared-mime-info' 'desktop-file-utils' 'xdg-utils' 'util-linux')
+makedepends=('go' 'gcc')
+optdepends=('xz: xz archives' 'zstd: zstd archives' 'squashfs-tools: AppImage icon lookup' 'flatpak: Flatpak support')
+source=("ease-${pkgver}.tar.gz")
+sha256sums=('REPLACE_SHA256')
+install=ease.install
+build() {
+  cd "$srcdir/ease-$pkgver"
+  CGO_ENABLED=1 go build -trimpath -ldflags='-s -w' -o ease ./cmd/ease
+}
+package() {
+  cd "$srcdir/ease-$pkgver"
+  bash packaging/stage.sh "$pkgdir" "$PWD/ease"
+}

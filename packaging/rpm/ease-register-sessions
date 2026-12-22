@@ -1,0 +1,19 @@
+#!/bin/sh
+# Called by RPM as root. The association writer itself always runs unprivileged.
+command -v loginctl >/dev/null 2>&1 || exit 0
+command -v runuser >/dev/null 2>&1 || exit 0
+loginctl list-sessions --no-legend --no-pager 2>/dev/null | while read -r session rest; do
+    [ -n "$session" ] || continue
+    type=$(loginctl show-session "$session" -p Type --value 2>/dev/null)
+    case "$type" in x11|wayland) ;; *) continue;; esac
+    [ "$(loginctl show-session "$session" -p Remote --value 2>/dev/null)" = no ] || continue
+    [ "$(loginctl show-session "$session" -p Active --value 2>/dev/null)" = yes ] || continue
+    user=$(loginctl show-session "$session" -p Name --value 2>/dev/null)
+    uid=$(loginctl show-session "$session" -p User --value 2>/dev/null)
+    case "$uid" in ''|*[!0-9]*) continue;; esac
+    [ "$uid" -ge 1000 ] || continue
+    [ -n "$user" ] || continue
+    desktop=$(loginctl show-session "$session" -p Desktop --value 2>/dev/null)
+    runuser -u "$user" -- env -u XDG_CONFIG_HOME -u XDG_STATE_HOME XDG_CURRENT_DESKTOP="$desktop" /usr/bin/ease-associate --once || :
+done
+exit 0

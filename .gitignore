@@ -1,0 +1,26 @@
+# Local build output
+/ease
+/bin/
+/dist/
+*.rpm
+*.rpm.sha256
+*.test
+coverage.out
+
+# IDE and local settings
+.idea/
+.vscode/
+*.iml
+.env
+.env.local
+
+# Python packaging cache
+__pycache__/
+*.py[cod]
+
+# Editor and OS files
+*.swp
+*~
+.DS_Store
+*.deb
+*.pkg.tar.*

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Ease installer file associations
+Exec=/usr/bin/ease-associate --once
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
